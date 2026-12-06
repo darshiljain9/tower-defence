@@ -148,6 +148,34 @@ describe("targeting", () => {
     expect(fireTower(store, tower, hash, 10.2)).not.toBeNull();
   });
 
+  it("honors an explicit preferred target when it is in range", () => {
+    const store = new EnemyStore(8);
+    const towers = new TowerStore([{ x: 0, y: 0 }]);
+    const tower = towers.place("repeater", 0)!;
+    const near = enemy(store, 40, 0, 40);
+    const far = enemy(store, 90, 0, 90);
+
+    const hash = new SpatialHash(1000, 1000, 50);
+    rebuildEnemyHash(hash, store);
+
+    const shot = fireTower(store, tower, hash, 0, far);
+    expect(shot?.target.index).toBe(far.index);
+    expect(shot?.target.index).not.toBe(near.index);
+  });
+
+  it("falls back to normal targeting when the preferred target is out of range", () => {
+    const store = new EnemyStore(8);
+    const towers = new TowerStore([{ x: 0, y: 0 }]);
+    const tower = towers.place("repeater", 0)!;
+    const near = enemy(store, 40, 0, 40);
+    const far = enemy(store, 500, 0, 500);
+
+    const hash = new SpatialHash(1000, 1000, 50);
+    rebuildEnemyHash(hash, store);
+    const shot = fireTower(store, tower, hash, 0, far);
+    expect(shot?.target.index).toBe(near.index);
+  });
+
   it("does not fire if the selected target was removed", () => {
     const store = new EnemyStore(8);
     const towers = new TowerStore([{ x: 0, y: 0 }]);

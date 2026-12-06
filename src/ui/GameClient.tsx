@@ -658,12 +658,19 @@ export default function GameClient() {
           const result = game.focusScenery(sceneryId);
           setNotice(
             result.focused
-              ? "Towers focusing filler — click another prop to switch"
+              ? "Towers focusing filler — click another target to switch"
               : "Filler is no longer available",
           );
           syncNow();
         } else {
-          clearSelection();
+          const enemy = renderer?.pickEnemy(p.x, p.y) ?? null;
+          if (enemy !== null && game) {
+            game.focusEnemy(enemy);
+            setNotice("Towers focusing enemy");
+            syncNow();
+          } else {
+            clearSelection();
+          }
         }
       }
     } else if (pointersRef.current.size === 1) {

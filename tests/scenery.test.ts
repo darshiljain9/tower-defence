@@ -76,6 +76,26 @@ describe("destructible scenery attacks", () => {
     expect(game.getFocusedScenery()).toBeNull();
   });
 
+  it("switches from filler focus to an enemy target when asked", () => {
+    const game = new GameState({ scenerySeed: 7 });
+    const object = game.scenery[0]!;
+    expect(game.focusScenery(object.id).focused).toBe(true);
+    const handle = game.enemies.spawn({
+      type: 0,
+      x: 50,
+      y: 50,
+      pathDist: 0,
+      speed: 10,
+      hp: 20,
+      armor: 0,
+      reward: 1,
+      scoreValue: 1,
+    })!;
+    expect(game.focusEnemy(handle)).toBe(true);
+    expect(game.getFocusedScenery()).toBeNull();
+    expect(game.getFocusedEnemy()?.index).toBe(handle.index);
+  });
+
   it("does nothing when no tower is in range", () => {
     const game = new GameState({ scenerySeed: 7 });
     const object = game.scenery[0]!;

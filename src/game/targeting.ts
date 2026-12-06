@@ -29,9 +29,24 @@ export function selectTarget(
   tower: Tower,
   hash: SpatialHash,
   range: number,
+  preferred?: EnemyHandle | null,
 ): EnemyHandle | null {
   if (!Number.isFinite(range) || range <= 0) {
     throw new Error("selectTarget: range must be a finite number > 0");
+  }
+
+  const rangeSq = range * range;
+  if (
+    preferred &&
+    store.alive(preferred) &&
+    distanceSq(
+      tower.x,
+      tower.y,
+      store.x[preferred.index]!,
+      store.y[preferred.index]!,
+    ) <= rangeSq
+  ) {
+    return preferred;
   }
 
   const candidates = hash.queryRect(
@@ -40,7 +55,6 @@ export function selectTarget(
     tower.x + range,
     tower.y + range,
   );
-  const rangeSq = range * range;
   const mode = tower.targetMode;
 
   let bestIndex = -1;
@@ -88,6 +102,7 @@ export function fireTower(
   tower: Tower,
   hash: SpatialHash,
   now: number,
+  preferred?: EnemyHandle | null,
 ): Shot | null {
   if (!Number.isFinite(now)) {
     throw new Error("fireTower: now must be finite");
@@ -95,7 +110,7 @@ export function fireTower(
   if (now < tower.cooldownUntil) return null;
 
   const stats = getTowerStats(tower.type, tower.level);
-  const target = selectTarget(store, tower, hash, stats.range);
+  const target = selectTarget(store, tower, hash, stats.range, preferred);
   if (!target) return null;
 
   const cooldownUntil = now + 1 / stats.fireRate;

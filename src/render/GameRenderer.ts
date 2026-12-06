@@ -1036,6 +1036,28 @@ export class GameRenderer {
     );
   }
 
+  pickEnemy(
+    screenX: number,
+    screenY: number,
+  ): { index: number; generation: number } | null {
+    const enemies = this.game.enemies;
+    let best: { index: number; generation: number } | null = null;
+    let bestDistance = Infinity;
+    for (let i = 0; i < enemies.capacity; i++) {
+      if (!enemies.active[i]) continue;
+      const p = this.worldToScreen(enemies.x[i]!, enemies.y[i]!);
+      const type = enemies.type[i]!;
+      const radius =
+        Math.max(16, (type === 5 ? 36 : type === 2 ? 26 : 19) * this.scale) + 8;
+      const distance = Math.hypot(p.x - screenX, p.y - screenY);
+      if (distance <= radius && distance < bestDistance) {
+        best = { index: i, generation: enemies.generation[i]! };
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
   pickScenery(screenX: number, screenY: number): number | null {
     for (const object of this.game.scenery) {
       if (!object.alive) continue;
@@ -1559,6 +1581,16 @@ export class GameRenderer {
         width: 1.5,
         color: 0xffffff,
         alpha: 0.75,
+      });
+    }
+    const focusedEnemy = this.game.getFocusedEnemy();
+    if (focusedEnemy && this.game.enemies.alive(focusedEnemy)) {
+      const ex = this.game.enemies.x[focusedEnemy.index] ?? 0;
+      const ey = this.game.enemies.y[focusedEnemy.index] ?? 0;
+      g.circle(ex, ey, 24).stroke({
+        width: 3,
+        color: 0xed8b2f,
+        alpha: 0.9,
       });
     }
 

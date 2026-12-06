@@ -151,6 +151,7 @@ export class GameState {
 
   private spawner: WaveSpawner | null = null;
   private focusedSceneryId: number | null = null;
+  private focusedEnemy: EnemyHandle | null = null;
   private prepEndsAt = 2;
   private readonly nukeStrikes: NukeStrike[] = [];
   private readonly visualEffects: VisualEffect[] = [];
@@ -237,7 +238,29 @@ export class GameState {
       return { focused: false, padIndex: null };
     }
     this.focusedSceneryId = id;
+    this.focusedEnemy = null;
     return { focused: true, padIndex: null };
+  }
+
+  focusEnemy(handle: EnemyHandle): boolean {
+    if (
+      (this.phase !== "prep" && this.phase !== "combat") ||
+      !this.enemies.alive(handle)
+    ) {
+      return false;
+    }
+    this.focusedSceneryId = null;
+    this.focusedEnemy = handle;
+    return true;
+  }
+
+  getFocusedEnemy(): EnemyHandle | null {
+    if (!this.focusedEnemy) return null;
+    if (!this.enemies.alive(this.focusedEnemy)) {
+      this.focusedEnemy = null;
+      return null;
+    }
+    return this.focusedEnemy;
   }
 
   getFocusedScenery(): SceneryObject | null {
@@ -475,6 +498,7 @@ export class GameState {
 
   private updateTowers(dt: number): void {
     const focused = this.getFocusedScenery();
+    const focusedEnemy = this.getFocusedEnemy();
     for (const tower of this.towers.towers) {
       if (!tower) continue;
       if (focused) {
@@ -487,11 +511,17 @@ export class GameState {
         }
       }
       if (tower.type === "laser") {
-        this.updateLaser(tower, dt);
+        this.updateLaser(tower, dt, focusedEnemy);
         continue;
       }
 
-      const shot = fireTower(this.enemies, tower, this.hash, this.time);
+      const shot = fireTower(
+        this.enemies,
+        tower,
+        this.hash,
+        this.time,
+        focusedEnemy,
+      );
       if (!shot) continue;
       const target = shot.target;
       if (!this.enemies.alive(target)) continue;
@@ -680,9 +710,19 @@ export class GameState {
     return true;
   }
 
-  private updateLaser(tower: Tower, dt: number): void {
+  private updateLaser(
+    tower: Tower,
+    dt: number,
+    preferred?: EnemyHandle | null,
+  ): void {
     const stats = getTowerStats(tower.type, tower.level);
-    const target = selectTarget(this.enemies, tower, this.hash, stats.range);
+    const target = selectTarget(
+      this.enemies,
+      tower,
+      this.hash,
+      stats.range,
+      preferred,
+    );
     if (!target) {
       tower.laserTargetIndex = -1;
       tower.laserTargetGeneration = 0;
