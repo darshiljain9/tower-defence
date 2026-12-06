@@ -23,8 +23,35 @@ function toEntries(rows: ScoreRow[]) {
 }
 
 function databaseUrl(): string | null {
-  const url = process.env.DATABASE_URL;
-  return url && url.length > 0 ? url : null;
+  const candidates = [
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.DATABASE_URL_UNPOOLED,
+    process.env.NEON_DATABASE_URL,
+  ];
+  return candidates.find((value) => value && value.length > 0) ?? null;
+}
+
+let schemaReadyFor: string | null = null;
+
+async function ensureSchema(sql: NeonQueryFunction<false, false>, url: string) {
+  if (schemaReadyFor === url) return;
+  await sql`
+    create table if not exists scores (
+      id bigserial primary key,
+      name text not null,
+      score bigint not null check (score >= 0),
+      wave integer not null check (wave >= 1),
+      kills integer not null check (kills >= 0),
+      created_at timestamptz not null default now()
+    )
+  `;
+  await sql`
+    create index if not exists scores_rank_idx
+      on scores (score desc, created_at asc)
+  `;
+  schemaReadyFor = url;
 }
 
 async function readTop(sql: NeonQueryFunction<false, false>, limit: number) {
@@ -74,6 +101,7 @@ export async function GET(request: Request) {
   }
   try {
     const sql = neon(url);
+    await ensureSchema(sql, url);
     return NextResponse.json({
       online: true,
       entries: await readTop(sql, limit),
@@ -127,6 +155,7 @@ export async function POST(request: Request) {
 
   try {
     const sql = neon(url);
+    await ensureSchema(sql, url);
     const value = validation.value;
     await sql`
       insert into scores (name, score, wave, kills)

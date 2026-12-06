@@ -2,7 +2,7 @@
 
 A polished, playable, browser-based tower defense game where the run never hard-caps: every 10th wave is a milestone, wave 50 is the Victory Milestone, and the game keeps going into an endless score chase. Build five distinct towers, upgrade them through five levels, adapt targeting, and defend the Core against a soft-scaling enemy escalation.
 
-**Live demo:** not deployed yet. The production build is verified locally; add the deployed URL here after Vercel deployment. (Deployment is intentionally deferred per the current decision.)
+**Live demo:** https://tower-defence-opal.vercel.app/
 
 ---
 
@@ -202,7 +202,7 @@ Enemy, tower-weapon, bullet, and hit-effect art uses the CC0 **Kenney Tower Defe
 The repo includes `vercel.json` (Next.js framework/build/install commands) and
 `.nvmrc` (Node 22). The intended deployment is Vercel:
 
-1. Push the project to `https://github.com/darshiljain9/tower-defence` (or use the Vercel CLI).
+1. Push the project to `https://github.com/darshiljain9/tower-defence` (already connected to Vercel auto-deploy).
 2. Import the repo in Vercel. Framework preset: Next.js; config comes from `vercel.json`.
 3. Add `DATABASE_URL` (Neon connection string) in Project Settings → Environment Variables.
 4. Deploy. Run the SQL in [BACKEND.md](./docs/BACKEND.md) once against the database.
