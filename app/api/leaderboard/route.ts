@@ -30,7 +30,20 @@ function databaseUrl(): string | null {
     process.env.DATABASE_URL_UNPOOLED,
     process.env.NEON_DATABASE_URL,
   ];
-  return candidates.find((value) => value && value.length > 0) ?? null;
+  const direct = candidates.find((value) => value && value.length > 0);
+  if (direct) return direct;
+
+  const host = process.env.PGHOST ?? process.env.POSTGRES_HOST;
+  const user = process.env.PGUSER ?? process.env.POSTGRES_USER;
+  const password = process.env.PGPASSWORD ?? process.env.POSTGRES_PASSWORD;
+  const database = process.env.PGDATABASE ?? process.env.POSTGRES_DATABASE;
+  if (host && user && database) {
+    const credentials = password
+      ? `${encodeURIComponent(user)}:${encodeURIComponent(password)}`
+      : encodeURIComponent(user);
+    return `postgresql://${credentials}@${host}/${database}?sslmode=require`;
+  }
+  return null;
 }
 
 let schemaReadyFor: string | null = null;
