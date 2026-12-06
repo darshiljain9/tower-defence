@@ -1,0 +1,99 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "unicorn",
+    "typescript",
+    "oxc",
+    "react",
+    "nextjs",
+    "import",
+    "promise",
+    "jsx-a11y",
+    "vitest",
+    "node"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "ignorePatterns": [
+    "node_modules",
+    ".next",
+    "out",
+    "dist",
+    "coverage",
+    "next-env.d.ts",
+    ".opencode",
+    ".qodo",
+    ".superpowers"
+  ],
+  "rules": {
+    "curly": "error",
+    "eqeqeq": "error",
+    "no-console": "error",
+    "no-else-return": "error",
+    "no-underscore-dangle": [
+      "error",
+      {
+        "allow": ["__pixiResult", "__stressReady", "__stressResult"]
+      }
+    ],
+    "no-var": "error",
+    "object-shorthand": "error",
+    "prefer-const": "error",
+    "prefer-template": "error",
+    "no-warning-comments": "warn",
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-effect-dependencies": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/no-array-index-key": "warn",
+    "nextjs/no-html-link-for-pages": "error",
+    "nextjs/no-img-element": "warn",
+    "nextjs/no-sync-scripts": "error",
+    "jsx-a11y/alt-text": "error",
+    "import/no-cycle": "error",
+    "promise/no-multiple-resolved": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error"
+  },
+  "overrides": [
+    {
+      "files": ["app/**/*.tsx"],
+      "rules": {
+        "import/no-unassigned-import": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.test.ts"],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/require-to-throw-message": "error",
+        "vitest/no-conditional-expect": "error",
+        "vitest/no-conditional-tests": "error",
+        "vitest/no-commented-out-tests": "error",
+        "vitest/prefer-describe-function-title": "off"
+      }
+    }
+  ]
+}
