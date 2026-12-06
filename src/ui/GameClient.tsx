@@ -203,12 +203,27 @@ export default function GameClient() {
       }, 200);
     };
 
+    const applyInsets = () => {
+      const renderer = rendererRef.current;
+      const stageRect = stage.getBoundingClientRect();
+      const hud = document.querySelector(".game-hud")?.getBoundingClientRect();
+      const dock = document
+        .querySelector(".game-dock")
+        ?.getBoundingClientRect();
+      if (!renderer) return;
+      const top = hud ? Math.max(0, hud.bottom - stageRect.top + 6) : 0;
+      const bottom = dock ? Math.max(0, stageRect.bottom - dock.top + 6) : 0;
+      renderer.setViewInsets(top, bottom);
+    };
+
     const resize = () => {
       const rect = stage.getBoundingClientRect();
       rendererRef.current?.resize(rect.width, rect.height);
+      applyInsets();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
+    window.addEventListener("resize", applyInsets);
 
     const rect = stage.getBoundingClientRect();
     void GameRenderer.create(
@@ -224,6 +239,7 @@ export default function GameClient() {
         }
         rendererRef.current = renderer;
         setRendererReady(true);
+        applyInsets();
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -293,6 +309,7 @@ export default function GameClient() {
       cancelled = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
+      window.removeEventListener("resize", applyInsets);
       document.removeEventListener("visibilitychange", onVisibility);
       stopHiddenTicker();
       rendererRef.current?.destroy();

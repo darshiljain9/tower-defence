@@ -238,12 +238,12 @@ function drawBackground(map: GameMap): HTMLCanvasElement {
     ctx.strokeStyle = "#c9d1da";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(pad.x, pad.y, 17, 0, Math.PI * 2);
+    ctx.arc(pad.x, pad.y, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#dfe5eb";
     ctx.beginPath();
-    ctx.arc(pad.x, pad.y, 5, 0, Math.PI * 2);
+    ctx.arc(pad.x, pad.y, 6, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -255,11 +255,11 @@ function drawBackground(map: GameMap): HTMLCanvasElement {
     ctx.strokeStyle = "#2f6fed";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(coreX - 50, coreY - 50, 100, 100, 12);
+    ctx.roundRect(coreX - 60, coreY - 60, 120, 120, 12);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "700 20px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = "800 32px ui-sans-serif, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("CORE", coreX, coreY + 7);
   }
@@ -289,14 +289,14 @@ function isClearOfMap(map: GameMap, x: number, y: number): boolean {
   for (let i = 0; i < map.path.length - 1; i++) {
     const a = map.path[i];
     const b = map.path[i + 1];
-    if (a && b && pointToSegmentDistSq(x, y, a, b) < 76 * 76) {
+    if (a && b && pointToSegmentDistSq(x, y, a, b) < 92 * 92) {
       return false;
     }
   }
   for (const pad of map.pads) {
     const dx = x - pad.x;
     const dy = y - pad.y;
-    if (dx * dx + dy * dy < 54 * 54) {
+    if (dx * dx + dy * dy < 72 * 72) {
       return false;
     }
   }
@@ -370,6 +370,10 @@ export class GameRenderer {
 
   private cssWidth = 1;
   private cssHeight = 1;
+  private insetTop = 0;
+  private insetBottom = 0;
+  private insetLeft = 0;
+  private insetRight = 0;
   private zoomValue = 1;
   private panX = 0;
   private panY = 0;
@@ -500,7 +504,7 @@ export class GameRenderer {
       return;
     }
 
-    const propScale = 1;
+    const propScale = 0.82;
     for (const prop of SCENERY_PROPS) {
       if (!isClearOfMap(map, prop.x, prop.y)) {
         continue;
@@ -525,8 +529,8 @@ export class GameRenderer {
         const sprite = new Sprite(padTex);
         sprite.anchor.set(0.5);
         sprite.position.set(pad.x, pad.y);
-        sprite.width = 36;
-        sprite.height = 36;
+        sprite.width = 48;
+        sprite.height = 48;
         sprite.alpha = 0.52;
         this.padSprites.push(sprite);
         this.sceneryLayer.addChild(sprite);
@@ -681,6 +685,12 @@ export class GameRenderer {
     this.applyCamera();
   }
 
+  setViewInsets(top: number, bottom: number): void {
+    this.insetTop = Math.max(0, top);
+    this.insetBottom = Math.max(0, bottom);
+    this.applyCamera();
+  }
+
   setSelectedPad(index: number | null): void {
     this.selectedPad = index;
   }
@@ -756,37 +766,44 @@ export class GameRenderer {
 
   private applyCamera(): void {
     const map = this.game.map;
-    const fit = Math.min(
-      this.cssWidth / map.width,
-      this.cssHeight / map.height,
+    const usableWidth = Math.max(
+      1,
+      this.cssWidth - this.insetLeft - this.insetRight,
     );
+    const usableHeight = Math.max(
+      1,
+      this.cssHeight - this.insetTop - this.insetBottom,
+    );
+    const fit = Math.min(usableWidth / map.width, usableHeight / map.height);
     this.scale = fit * this.zoomValue;
     const scaledW = map.width * this.scale;
     const scaledH = map.height * this.scale;
+    const centerX = this.insetLeft + (usableWidth - scaledW) / 2;
+    const centerY = this.insetTop + (usableHeight - scaledH) / 2;
 
     let baseX: number;
     let baseY: number;
-    if (scaledW <= this.cssWidth) {
-      baseX = (this.cssWidth - scaledW) / 2;
+    if (scaledW <= usableWidth) {
+      baseX = centerX;
       this.panX = 0;
     } else {
       baseX = clamp(
-        (this.cssWidth - scaledW) / 2 + this.panX,
-        this.cssWidth - scaledW,
-        0,
+        centerX + this.panX,
+        this.insetLeft + usableWidth - scaledW,
+        this.insetLeft,
       );
-      this.panX = baseX - (this.cssWidth - scaledW) / 2;
+      this.panX = baseX - centerX;
     }
-    if (scaledH <= this.cssHeight) {
-      baseY = (this.cssHeight - scaledH) / 2;
+    if (scaledH <= usableHeight) {
+      baseY = centerY;
       this.panY = 0;
     } else {
       baseY = clamp(
-        (this.cssHeight - scaledH) / 2 + this.panY,
-        this.cssHeight - scaledH,
-        0,
+        centerY + this.panY,
+        this.insetTop + usableHeight - scaledH,
+        this.insetTop,
       );
-      this.panY = baseY - (this.cssHeight - scaledH) / 2;
+      this.panY = baseY - centerY;
     }
     this.offsetX = baseX;
     this.offsetY = baseY;
@@ -826,17 +843,17 @@ export class GameRenderer {
   } {
     switch (type) {
       case 1:
-        return { tile: "246", size: 24, tint: 0xffffff };
+        return { tile: "246", size: 60, tint: 0xffffff };
       case 2:
-        return { tile: "268", turretTile: "291", size: 32, tint: 0xffffff };
+        return { tile: "268", turretTile: "291", size: 72, tint: 0xffffff };
       case 3:
-        return { tile: "245", size: 25, tint: 0xffffff };
+        return { tile: "245", size: 60, tint: 0xffffff };
       case 4:
-        return { tile: "248", size: 25, tint: 0xd8fff0 };
+        return { tile: "248", size: 60, tint: 0xd8fff0 };
       case 5:
-        return { tile: "271", shadowTile: "294", size: 48, tint: 0xffffff };
+        return { tile: "271", shadowTile: "294", size: 110, tint: 0xffffff };
       default:
-        return { tile: "270", shadowTile: "293", size: 26, tint: 0xffffff };
+        return { tile: "270", shadowTile: "293", size: 68, tint: 0xffffff };
     }
   }
 
@@ -910,7 +927,7 @@ export class GameRenderer {
 
       const spec = this.enemyTileForType(type);
       const isMiniSplitter = type === 3 && enemies.canSplit[i] === 0;
-      const size = isMiniSplitter ? 18 : spec.size;
+      const size = isMiniSplitter ? 42 : spec.size;
       const tex = this.tileTexture(spec.tile);
       sprite.texture =
         tex ??
@@ -954,9 +971,7 @@ export class GameRenderer {
       }
 
       if (showAuras && type === 4) {
-        aura
-          .circle(x, y, 16)
-          .stroke({ width: 1.5, color: 0x00a878, alpha: 0.4 });
+        aura.circle(x, y, 22).stroke({ width: 2, color: 0x00a878, alpha: 0.4 });
       }
     }
   }
@@ -1001,8 +1016,8 @@ export class GameRenderer {
         const padSprite = new Sprite(padTex);
         padSprite.anchor.set(0.5);
         padSprite.position.set(pad.x, pad.y);
-        padSprite.width = 36;
-        padSprite.height = 36;
+        padSprite.width = 48;
+        padSprite.height = 48;
         padSprite.alpha = 0.52;
         this.padSprites.push(padSprite);
         this.sceneryLayer.addChild(padSprite);
@@ -1048,7 +1063,8 @@ export class GameRenderer {
       const p = this.worldToScreen(enemies.x[i]!, enemies.y[i]!);
       const type = enemies.type[i]!;
       const radius =
-        Math.max(16, (type === 5 ? 36 : type === 2 ? 26 : 19) * this.scale) + 8;
+        Math.max(18, (type === 5 ? 48 : type === 2 ? 34 : 26) * this.scale) +
+        10;
       const distance = Math.hypot(p.x - screenX, p.y - screenY);
       if (distance <= radius && distance < bestDistance) {
         best = { index: i, generation: enemies.generation[i]! };
@@ -1134,8 +1150,8 @@ export class GameRenderer {
           this.fallbackTowerTextures.get("repeater")?.[0] ??
           Texture.EMPTY;
         turretSprite.position.set(tower.x, tower.y);
-        turretSprite.width = 32;
-        turretSprite.height = 32;
+        turretSprite.width = 72;
+        turretSprite.height = 72;
         turretSprite.rotation = 0;
         turretSprite.tint = 0xffffff;
         continue;
@@ -1149,8 +1165,8 @@ export class GameRenderer {
 
       const baseTex = this.tileTexture(levelSpec.baseTile);
       const turretTex = this.tileTexture(levelSpec.turretTile);
-      const baseSize = 36 * (0.94 + (tower.level - 1) * 0.03);
-      const turretSize = 38 * levelSpec.scale;
+      const baseSize = 80 * (0.94 + (tower.level - 1) * 0.03);
+      const turretSize = 84 * levelSpec.scale;
 
       if (baseTex) {
         baseSprite.visible = true;
@@ -1224,9 +1240,9 @@ export class GameRenderer {
       }
 
       const type = enemies.type[i] ?? 0;
-      const width = type === 5 ? 38 : type === 2 ? 26 : 20;
+      const width = type === 5 ? 80 : type === 2 ? 58 : 46;
       const bx = x - width / 2;
-      const by = y - (type === 5 ? 28 : type === 2 ? 20 : 17);
+      const by = y - (type === 5 ? 60 : type === 2 ? 42 : 35);
       const ratio = clamp(hp / max, 0, 1);
       g.rect(bx, by, width, 3.5).fill({ color: 0x1d2430, alpha: 0.25 });
       g.rect(bx, by, width * ratio, 3.5).fill(
@@ -1312,7 +1328,7 @@ export class GameRenderer {
       g.moveTo(startX, startY)
         .lineTo(bx, by)
         .stroke({ width: 1.5, color: 0xf59e0b, alpha: 0.32 * alpha });
-      this.placeSpriteEffect("297", bx, by, 14, spriteRot, alpha);
+      this.placeSpriteEffect("297", bx, by, 18, spriteRot, alpha);
 
       if (progress < 0.45) {
         const flashAlpha = 1 - progress / 0.45;
@@ -1345,7 +1361,7 @@ export class GameRenderer {
           "252",
           bx,
           by,
-          28 * arcScale,
+          38 * arcScale,
           spriteRot,
           1,
           0xffffff,
@@ -1354,7 +1370,7 @@ export class GameRenderer {
         const travel = Math.min(1, progress * 1.15);
         const bx = lerp(startX, effect.x2, travel);
         const by = lerp(startY, effect.y2, travel);
-        this.placeSpriteEffect("273", bx, by, 12, spriteRot, 0.95);
+        this.placeSpriteEffect("273", bx, by, 16, spriteRot, 0.95);
         if (progress < 0.45) {
           const flashAlpha = 1 - progress / 0.45;
           this.placeSpriteEffect(
@@ -1371,7 +1387,7 @@ export class GameRenderer {
       const travel = Math.min(1, progress * 1.15);
       const bx = lerp(startX, effect.x2, travel);
       const by = lerp(startY, effect.y2, travel);
-      this.placeSpriteEffect("275", bx, by, 13, 0, 0.95, 0x7dd3fc);
+      this.placeSpriteEffect("275", bx, by, 18, 0, 0.95, 0x7dd3fc);
       this.placeSpriteEffect(
         "020",
         effect.x2,
@@ -1587,7 +1603,7 @@ export class GameRenderer {
     if (focusedEnemy && this.game.enemies.alive(focusedEnemy)) {
       const ex = this.game.enemies.x[focusedEnemy.index] ?? 0;
       const ey = this.game.enemies.y[focusedEnemy.index] ?? 0;
-      g.circle(ex, ey, 24).stroke({
+      g.circle(ex, ey, 30).stroke({
         width: 3,
         color: 0xed8b2f,
         alpha: 0.9,

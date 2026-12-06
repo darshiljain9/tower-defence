@@ -61,15 +61,21 @@ export function generateScenery(
   const rng = createRng(seed >>> 0);
   const objects: SceneryObject[] = [];
   const kinds: readonly SceneryKind[] = ["tree", "rock", "crate", "barrel"];
-  const margin = 64;
+  const margin = 72;
 
-  for (let attempt = 0; attempt < 5000 && objects.length < count; attempt++) {
+  for (let attempt = 0; attempt < 6000 && objects.length < count; attempt++) {
+    const kind = kinds[Math.floor(rng.next() * kinds.length)] ?? "rock";
+    const width = kind === "tree" ? 32 + rng.next() * 14 : 24 + rng.next() * 10;
+    const radius = width / 2;
     const x = margin + rng.next() * (map.width - margin * 2);
     const y = margin + rng.next() * (map.height - margin * 2);
-    if (distanceToPath({ x, y }, map.path) < 54) continue;
+
+    // Keep a visible walking/building gap: the path band is ~39 px half-width
+    // and pads are ~17 px radius.
+    if (distanceToPath({ x, y }, map.path) < 39 + radius + 18) continue;
     let nearPad = false;
     for (const pad of map.pads) {
-      if (Math.hypot(pad.x - x, pad.y - y) < 48) {
+      if (Math.hypot(pad.x - x, pad.y - y) < 17 + radius + 18) {
         nearPad = true;
         break;
       }
@@ -77,15 +83,16 @@ export function generateScenery(
     if (nearPad) continue;
     let nearObject = false;
     for (const object of objects) {
-      if (Math.hypot(object.x - x, object.y - y) < 48) {
+      if (
+        Math.hypot(object.x - x, object.y - y) <
+        radius + object.width / 2 + 20
+      ) {
         nearObject = true;
         break;
       }
     }
     if (nearObject) continue;
 
-    const kind = kinds[Math.floor(rng.next() * kinds.length)] ?? "rock";
-    const width = kind === "tree" ? 40 + rng.next() * 18 : 28 + rng.next() * 14;
     objects.push({
       id: objects.length,
       x,
